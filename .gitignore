@@ -1,3 +1,5 @@
+pg_protobuf/
+tags
 .env
 .env.*
 !.env.example
