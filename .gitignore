@@ -1,4 +1,5 @@
 pg_protobuf/
+message_commit.txt
 tags
 .env
 .env.*

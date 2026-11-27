@@ -1,25 +1,3 @@
-// ## 8. Rendimiento
-
-// October 30, 2026 
-
-// 1. Marcadores HTML vs capas. Cada `Marker` es un elemento DOM, 
-// y con más de unos cientos la app se pone lenta. Una capa `circle` o `symbol` 
-// dibuja miles en WebGL. Es el cambio más importante que puedes hacer en tu proyecto.
-
-// 2. **Clustering** gratis con GeoJSON:Luego una capa para `['has','point_count']`
-//  (los clusters) y otra para `['!',['has','point_count']]` (casas sueltas).
-    
-//     ```jsx
-//     map.addSource('casas', { type:'geojson', data:'/casas.geojson',  cluster:true, clusterMaxZoom:14, clusterRadius:50 });
-//     ```
-    
-// 3. **Pon `minzoom` en las capas pesadas** (edificios, comercio) para que no se pidan teselas innecesarias. Ya lo haces bien a nivel de source.
-// 4. **Menos capas, mejores filtros.** Cada capa es un pase de dibujo. Tus tres capas de calles podrían ser una sola con `match` en el color y el ancho.
-// 5. **Reduce propiedades** en las teselas: cada atributo extra pesa en cada tesela.
-// 6. **`maxzoom` de source realista.** Si tus datos no ganan detalle después del zoom 16, no sirvas más.
-// 7. **Iconos en sprite.** Para `symbol` con emojis o imágenes, regístralos con `map.addImage()` una vez, no uno por feature.
-
-
 // -------------------------------------------------------------------------------------------------------------------
 // ===================================================================================================================
 
@@ -97,50 +75,6 @@ function categoryLabelExpr() {
     return expr;
 }
 
-// // Dibuja los iconos (círculo blanco con borde de color + emoji) cuando MapLibre los pide.
-// function registerPoiIcons(map) {
-//     const defs = { 'poi-comercio': POI_COMERCIO };
-//     for (const [key, g] of Object.entries(POI_GROUPS)) defs[`poi-${key}`] = g;
-
-//     map.on('styleimagemissing', (e) => {
-//         const d = defs[e.id];
-//         if (!d) return;
-//         const size = 30, ratio = 2;
-//         const c = document.createElement('canvas');
-//         c.width = c.height = size * ratio;
-//         const ctx = c.getContext('2d');
-//         ctx.scale(ratio, ratio);
-//         // Solo el emoji (sin círculo), con un halo blanco para que se lea sobre cualquier fondo
-//         ctx.font = '20px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
-//         ctx.textAlign = 'center';
-//         ctx.textBaseline = 'middle';
-//         ctx.shadowColor = '#ffffff';
-//         ctx.shadowBlur = 4;
-//         ctx.fillText(d.emoji, size / 2, size / 2 + 1);   // halo
-//         ctx.shadowBlur = 0;
-//         ctx.shadowColor = 'transparent';
-//         ctx.fillText(d.emoji, size / 2, size / 2 + 1);   // emoji nítido encima
-//         if (!map.hasImage(e.id)) {
-//             map.addImage(e.id, ctx.getImageData(0, 0, c.width, c.height), { pixelRatio: ratio });
-//         }
-//     });
-// }
-
-// Carga svg
-// function loadCasaMarkerIcon(map){
-// 	if (map.hasImage('icono-casa-pin')) return;
-
-// 	const img = new Image(48, 64);
-// 	map.loadImage('/static/img/marker.svg', (error, image) => {
-// 		if (error) {
-// 			console.error('error cargando el icono del marcador', error);
-// 			return;
-// 		}
-// 		if (!map.hasImage('icono-casa-pin')) {
-// 			map.addImage('icono-casa-pin', image, { pixelRatio: 2});
-// 		}
-// 	});
-// }
 
 function loadCasaMarkerIcon(map) {
     if (map.hasImage('icono-casa-pin')) return;
@@ -211,7 +145,7 @@ function buildStyle(MARTIN) {
         filter: ['has', 'name'],
         layout: {
             'text-field': ['get', 'name'],
-            'text-font': ['Open Sans Regular', 'Arial Unicode MS Regular'],
+            'text-font': ['Open Sans Regular'],
             'text-size': ['interpolate', ['linear'], ['zoom'], 14.5, 11, 18, 16],
             'text-letter-spacing': 0.25,
             'text-max-width': 8,
@@ -225,7 +159,8 @@ function buildStyle(MARTIN) {
 
     return {
         version: 8,
-        glyphs: 'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf', // TODO: servir en local
+        glyphs: '/static/fonts/{fontstack}/{range}.pbf',
+        // glyphs: 'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf', // TODO: servir en local
         sources: {
             landuse:      vec('landuse', 11),
             leisure:      vec('leisure', 12),
@@ -244,8 +179,8 @@ function buildStyle(MARTIN) {
                 type: 'geojson',
                 data: '/casas', 
                 cluster: true,
-                clusterMaxZoom: 16,
-                clusterRadius: 50,
+                clusterMaxZoom: 15,
+                clusterRadius: 90,
 		promoteId:'id'
 	    }
         },
@@ -336,7 +271,7 @@ function buildStyle(MARTIN) {
                     'text-field': ['case', ['has', 'name'],
                         ['format', ['get', 'name'], {}, '\n', {}, categoryLabelExpr(), { 'font-scale': 0.85 }],
                         ['format', categoryLabelExpr(), {}]],
-                    'text-font': ['Open Sans Regular', 'Arial Unicode MS Regular'],
+                    'text-font': ['Open Sans Regular'],
                     'text-size': ['interpolate', ['linear'], ['zoom'], 15, 11, 18, 14],
                     'text-anchor': 'top',
                     'text-offset': [0, 1.0],
@@ -355,7 +290,7 @@ function buildStyle(MARTIN) {
                 layout: {
                     'icon-image': 'poi-comercio',
                     'text-field': ['get', 'name'],
-                    'text-font': ['Open Sans Regular', 'Arial Unicode MS Regular'],
+                    'text-font': ['Open Sans Regular'],
                     'text-size': 12,
                     'text-anchor': 'top',
                     'text-offset': [0, 1.0],
@@ -374,7 +309,7 @@ function buildStyle(MARTIN) {
                 layout: {
                     'symbol-placement': 'line',
                     'text-field': ['get', 'name'],
-                    'text-font': ['Open Sans Regular', 'Arial Unicode MS Regular'],
+                    'text-font': ['Open Sans Regular'],
                     'text-size': ['interpolate', ['linear'], ['zoom'], 14.5, 11, 18, 14],
                     'text-letter-spacing': 0.12,
                     'symbol-spacing': 280,
@@ -392,13 +327,14 @@ function buildStyle(MARTIN) {
                 type: 'symbol',
                 source: 'casas',
                 filter: ['has', 'point_count'],
+                minzoom: 14.8,
                 layout: {
                     'icon-image': 'icono-casa-pin',
                     'icon-size': 0.9,
                     'icon-allow-overlap': true,
                     'icon-anchor': 'bottom',
                     'text-field': ['get', 'point_count_abbreviated'],
-                    'text-font': ['Open Sans Bold', 'Arial Unicode MS Bold'],
+                    'text-font': ['Open Sans Regular'],
                     'text-size': 12,
                     'text-offset': [0, -1.1], // Ubica el número dentro del globo del pin
                     'text-allow-overlap': true
@@ -416,6 +352,7 @@ function buildStyle(MARTIN) {
                 type: 'symbol',
                 source: 'casas',
                 filter: ['!', ['has', 'point_count']],
+                minzoom: 16.2,
                 layout: {
                     'icon-image': 'icono-casa-pin',
                     'icon-size': 0.8,

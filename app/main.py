@@ -1,11 +1,9 @@
-
-
 import os
 import json
 import asyncio
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta
-from typing import Set, List, Optional
+from typing import Set, List, Optional, Literal
 from urllib.parse import urlencode
 
 import httpx
@@ -14,12 +12,12 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from jose import JWTError, jwt
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
 
 # ── Config ────────────────────────────────────────────────────────────────────
-DATABASE_URL         = os.getenv("DATABASE_URL", "postgresql://bogota_user:bogota_pass@localhost:5433/bogota_map")
+DATABASE_URL         = os.getenv("DATABASE_URL")
 GOOGLE_CLIENT_ID     = os.getenv("GOOGLE_CLIENT_ID")
 GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET")
 GOOGLE_REDIRECT_URI  = os.getenv("GOOGLE_REDIRECT_URI")
@@ -30,7 +28,10 @@ JWT_EXPIRE_DAYS      = 30
 engine    = create_engine(DATABASE_URL, pool_pre_ping=True)
 templates = Jinja2Templates(directory="templates")
 
-# ── JWT helpers ───────────────────────────────────────────────────────────────
+
+
+
+# ── JWT helpers esto debe ir en un archivo separado y ser imporrtado aca  ──────────────────────────────────────
 def crear_jwt(data: dict) -> str:
     payload = data.copy()
     payload["exp"] = datetime.utcnow() + timedelta(days=JWT_EXPIRE_DAYS)
@@ -52,51 +53,8 @@ def requiere_auth(usuario: dict | None = Depends(usuario_actual)):
         raise HTTPException(401, "Debes iniciar sesión para publicar.")
     return usuario
 
-# ── DB init ───────────────────────────────────────────────────────────────────
-def init_db():
-    with engine.connect() as conn:
-        conn.execute(text("""
-            CREATE TABLE IF NOT EXISTS usuarios (
-                id        SERIAL PRIMARY KEY,
-                google_id TEXT UNIQUE NOT NULL,
-                email     TEXT UNIQUE NOT NULL,
-                nombre    TEXT,
-                foto_url  TEXT,
-                creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
-            );
-            ALTER TABLE casas ADD COLUMN IF NOT EXISTS usuario_id INTEGER REFERENCES usuarios(id);
-            ALTER TABLE casas ADD COLUMN IF NOT EXISTS direccion TEXT NOT NULL DEFAULT '';
-            CREATE TABLE IF NOT EXISTS permisos_publicacion (
-                usuario_id INTEGER PRIMARY KEY REFERENCES usuarios(id) ON DELETE CASCADE,
-                max_publicaciones INTEGER,
-                concedido_por INTEGER REFERENCES usuarios(id),
-                concedido_en TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-                expira_en TIMESTAMPTZ
-            );
-            CREATE TABLE IF NOT EXISTS outbox_events (
-                id BIGSERIAL PRIMARY KEY,
-                event_type TEXT NOT NULL,
-                aggregate_id BIGINT NOT NULL,
-                payload JSONB NOT NULL,
-                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-                processed_at TIMESTAMPTZ,
-                attempts INTEGER NOT NULL DEFAULT 0,
-                next_attempt_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-                last_error TEXT
-            );
-            CREATE TABLE IF NOT EXISTS auditoria_publicaciones (
-                id BIGSERIAL PRIMARY KEY,
-                casa_id BIGINT NOT NULL,
-                accion TEXT NOT NULL,
-                realizada_por INTEGER NOT NULL REFERENCES usuarios(id),
-                propietario_id INTEGER REFERENCES usuarios(id),
-                realizada_en TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-                detalle JSONB NOT NULL DEFAULT '{}'::jsonb
-            );
-        """))
-        conn.commit()
 
-# ── WebSocket manager ─────────────────────────────────────────────────────────
+# ── WebSocket manager  esto en un archivo separaado, la idea es que fazt quede solo con la api────────────────
 class ConnectionManager:
     def __init__(self):
         self.active: Set[WebSocket] = set()
@@ -126,9 +84,11 @@ class CasaIn(BaseModel):
     descripcion: str       = ""
     lat:         float
     lng:         float
-    tipo:        str       = "casa"
-    telefono:    str       = ""
-    fotos:       List[str] = []
+    tipo: Literal["apartamento", "habitacion", "apartaestudio", "casa"] = "casa"
+    operacion: Literal["arriendo", "venta"] = "arriendo"
+    precio: int = Field(gt=100_000)
+    telefono: str = ""
+    fotos: List[str] = Field(default_factory=list)
 
 class CasaOut(BaseModel):
     id:          int
@@ -139,15 +99,21 @@ class CasaOut(BaseModel):
     lat:         float
     lng:         float
     tipo:        str
+    operacion: str
+    precio: int
     telefono:    str
     fotos:       List[str]
 
 # ── Lifespan ──────────────────────────────────────────────────────────────────
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    """
+    Esta función es un manejador de ciclo de vida (lifespan handler) de FastAPI. 
+    Se encarga de ejecutar código al arrancar y al apagar la aplicación.
+    Abre una conexión al motor de base de datos 
+    """
     with engine.connect() as conn:
         conn.execute(text("SELECT PostGIS_Version()"))
-    init_db()
     print("PostGIS conectado")
     yield
 
@@ -190,18 +156,20 @@ def _row_to_out(r) -> CasaOut:
         id=r.id,
         propietario_id=r.propietario_id,
         nombre=r.nombre,
-        direccion=r.direccion or "",
+        direccion=r.direccion or "", # este campo no se esta usando en el formulario de entradad ni en la tarjeta de salida ya que se esta usando long y lati
         descripcion=r.descripcion,
         lat=r.lat,
         lng=r.lng,
         tipo=r.tipo or "casa",
+        operacion=r.operacion,
+        precio=r.precio,
         telefono=r.telefono or "",
         fotos=fotos,
     )
 
 def _get_casas(session: Session) -> list[CasaOut]:
     rows = session.execute(text("""
-        SELECT id, nombre, direccion, descripcion, tipo, telefono, fotos,
+        SELECT id, nombre, direccion, descripcion, tipo, operacion, precio, telefono, fotos,
                usuario_id AS propietario_id,
                ST_Y(ubicacion::geometry) AS lat,
                ST_X(ubicacion::geometry) AS lng
@@ -209,7 +177,7 @@ def _get_casas(session: Session) -> list[CasaOut]:
     """)).fetchall()
     return [_row_to_out(r) for r in rows]
 
-# ── Auth endpoints ────────────────────────────────────────────────────────────
+# ── Auth endpoints  esto en un archivo separado ────────────────────────────────────────────────────────────
 @app.get("/auth/google")
 async def login_google():
     params = {
@@ -238,7 +206,7 @@ async def google_callback(code: str):
         )
         guser = user_res.json()
 
-    with Session(engine) as session:
+    with Session(engine) as session: # quitar la foto de aca
         row = session.execute(text("""
             INSERT INTO usuarios (google_id, email, nombre, foto_url)
             VALUES (:gid, :email, :nombre, :foto)
@@ -295,15 +263,15 @@ async def index(request: Request):
         {"request": request, "map_html": build_map()}
     )
 
-# @app.get("/casas", response_model=list[CasaOut])
-# async def listar():
-#     with Session(engine) as session:
-#         return _get_casas(session)
+
+import math
+from collections import defaultdict
 
 @app.get("/casas")
 async def listar():
     with Session(engine) as session:
         casas = _get_casas(session)
+        # posiciones = _separar_apilados(casas)
     features = [{
         "type": "Feature",
         "geometry": {"type": "Point", "coordinates": [c.lng, c.lat]},
@@ -311,6 +279,7 @@ async def listar():
             "id": c.id, "propietario_id": c.propietario_id,
             "nombre": c.nombre, "direccion": c.direccion,
             "descripcion": c.descripcion, "tipo": c.tipo,
+            "operacion": c.operacion, "precio": c.precio,
             "telefono": c.telefono, "fotos": c.fotos,
         },
     } for c in casas]
@@ -327,7 +296,7 @@ async def crear(casa: CasaIn, usuario: dict = Depends(requiere_auth)):
 
     with Session(engine) as session:
         usuario_id = int(usuario["sub"])
-        # Serializa publicaciones del mismo usuario para no exceder el límite en paralelo.
+        # Serializa publicaciones del mismo usuario para no exceder el límite en paralelo.?????
         session.execute(text(
             "SELECT id FROM usuarios WHERE id = :uid FOR UPDATE"
         ), {"uid": usuario_id}).fetchone()
@@ -340,11 +309,12 @@ async def crear(casa: CasaIn, usuario: dict = Depends(requiere_auth)):
                 raise HTTPException(403, "Has alcanzado tu límite de publicaciones.")
 
         row = session.execute(text("""
-            INSERT INTO casas (nombre, direccion, descripcion, ubicacion, tipo, telefono, fotos, usuario_id)
+            INSERT INTO casas (nombre, direccion, descripcion, ubicacion, tipo, operacion, precio, telefono, fotos, usuario_id)
             VALUES (:nombre, :direccion, :descripcion,
                     ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography,
-                    :tipo, :telefono, cast(:fotos as jsonb), :usuario_id)
-            RETURNING id, nombre, direccion, descripcion, tipo, telefono, fotos,
+                    :tipo, :operacion, :precio, :telefono, cast(:fotos as jsonb), :usuario_id)
+            RETURNING id, nombre, direccion, descripcion, tipo, operacion, precio, 
+                      telefono, fotos, usuario_id AS propietario_id,
                       usuario_id AS propietario_id,
                       ST_Y(ubicacion::geometry) AS lat,
                       ST_X(ubicacion::geometry) AS lng
@@ -355,6 +325,8 @@ async def crear(casa: CasaIn, usuario: dict = Depends(requiere_auth)):
             "lat":         casa.lat,
             "lng":         casa.lng,
             "tipo":        casa.tipo,
+            "operacion":   casa.operacion,
+            "precio":      casa.precio,
             "telefono":    casa.telefono,
             "fotos":       fotos_json,
             "usuario_id":  usuario_id,
