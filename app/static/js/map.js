@@ -564,6 +564,14 @@ function guardarArriendo() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
     })
+    .then(r => {
+        if (r.status === 401) {
+            showToast('Tu sesión expiró. Inicia sesión de nuevo.');
+            setTimeout(() => { window.location.href = '/auth/google'; }, 1200);
+            throw new Error('__sesion__');
+        }
+        return r;
+    })
     .then(r => r.ok ? r.json() : r.json().then(e => { throw new Error(e.detail) }))
     .then(casa => {
         cerrarSheet();
@@ -584,12 +592,24 @@ function eliminarCasa(id) {
     if (!confirm('¿Eliminar este arriendo?')) return;
     fetch('/casas/' + id, { method: 'DELETE' })
         .then(r => {
+            if (r.status === 401) {
+                showToast('Tu sesión expiró. Inicia sesión de nuevo.');
+                setTimeout(() => { window.location.href = '/auth/google'; }, 1200);
+                throw new Error('__sesion__');
+            }
             if (r.status === 204) {
-		    recargarCasas()
-            } else return r.json().then(e => { throw new Error(e.detail || 'No se pudo eliminar la publicación.'); });
+                recargarCasas();
+                return;
+            }
+            return r.json().catch(() => ({})).then(e => {
+                throw new Error(e.detail || 'No se pudo eliminar la publicación.');
+            });
         })
-        .catch(err => showToast('❌ ' + err.message));
+        .catch(err => {
+            if (err.message !== '__sesion__') showToast('❌ ' + err.message);
+        });
 }
+// toca añadir un contador para que se eliminen automáticamente cada 45 días
 // toca añadir un contador para que se eliminen automatica mente cada 45 dias 
 
 // ── WebSocket ─────────────────────────────────────────────────────────────────

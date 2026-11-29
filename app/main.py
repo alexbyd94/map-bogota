@@ -51,8 +51,21 @@ def usuario_actual(auth_token: str | None = Cookie(default=None)) -> dict | None
 def requiere_auth(usuario: dict | None = Depends(usuario_actual)):
     if not usuario:
         raise HTTPException(401, "Debes iniciar sesión para publicar.")
-    return usuario
 
+    with Session(engine) as session:
+        existe = session.execute(
+            text("SELECT 1 FROM usuarios WHERE id = :id"),
+            {"id": int(usuario["sub"])},
+        ).scalar()
+
+    if not existe:
+        # Sesión fantasma: se borra la cookie y se responde 401
+        raise HTTPException(
+            401,
+            "Tu sesión ya no es válida. Inicia sesión de nuevo.",
+            headers={"Set-Cookie": "auth_token=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax"},
+        )
+    return usuario
 
 # ── WebSocket manager  esto en un archivo separaado, la idea es que fazt quede solo con la api────────────────
 class ConnectionManager:
