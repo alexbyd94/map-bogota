@@ -7,6 +7,24 @@
 
 #ml-map { position: absolute; inset: 0; }
 
+.logo {
+    position: absolute;
+    top: 14px;
+    left: 16px;
+    z-index: 900;
+    margin: 0;
+    font-family: 'Montserrat', 'Poppins', system-ui, sans-serif;
+    font-weight: 700;
+    font-size: 2rem;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    color: #47b066;
+    background: transparent;
+    pointer-events: none;   /* no bloquea los gestos del mapa */
+    user-select: none;
+    text-shadow: 0 0 6px #fff, 0 0 2px #fff;
+}
+
 /* ── Botón + publicar ── */
 #btn-add {
     position: absolute; bottom: 32px; right: 24px;
@@ -203,4 +221,342 @@
     0%   { transform: scale(0) translateY(-10px); opacity: 0; }
     70%  { transform: scale(1.3) translateY(-3px); }
     100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+
+
+
+
+
+.zoom-info {
+    position: absolute;
+    top: 56px;
+    left: 10px;
+    z-index: 999;
+    padding: 5px;
+    background: white;
+}
+
+.cluster-sheet {
+    display: none;
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1450;
+    max-height: 60vh;
+    overflow-y: auto;
+    padding: 20px;
+    background: white;
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -4px 20px rgba(0, 0, 0, .2);
+}
+
+.cluster-sheet-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+#cluster-title {
+    margin: 0;
+    color: #1d3557;
+    font-size: 1.1rem;
+}
+
+.cluster-sheet-close {
+    border: 0;
+    background: none;
+    font-size: 1.2rem;
+    cursor: pointer;
+}
+
+.cluster-items-container {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.ubicacion-manual-wrap {
+    display: none;
+}
+
+.manual-location-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 14px;
+    color: #555;
+    font-size: .9rem;
+}
+
+.inmo-card-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.inmo-card-route,
+.inmo-card-delete {
+    border: 0;
+    padding: 8px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: .8rem;
+}
+
+.inmo-card-route {
+    flex: 1;
+    color: white;
+    background: #1d3557;
+}
+
+.inmo-card-delete {
+    color: #e63946;
+    background: #ffeef0;
+}
+
+.operacion-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.operacion-chip {
+    padding: 12px 10px;
+    border: 2px solid #e8e8e8;
+    border-radius: 12px;
+    background: #fafafa;
+    color: #444;
+    cursor: pointer;
+}
+
+.operacion-chip.seleccionado {
+    border-color: #e63946;
+    background: #fff0f1;
+    color: #e63946;
+}
+
+#inp-precio {
+    box-sizing: border-box;
+    width: 100%;
+    margin-bottom: 20px;
+    padding: 12px 14px;
+    border: 1.5px solid #e8e8e8;
+    border-radius: 12px;
+    font: inherit;
+}
+
+
+.operacion-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.operacion-chip {
+    padding: 12px 10px;
+    border: 2px solid #e8e8e8;
+    border-radius: 12px;
+    background: #fafafa;
+    color: #444;
+    font-size: .83rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.operacion-chip.seleccionado {
+    border-color: #e63946;
+    background: #fff0f1;
+    color: #e63946;
+}
+
+
+
+.property-sheet {
+    display: none;
+    position: fixed;
+    z-index: 1450;
+    top: 50%;
+    left: 50%;
+    width: min(460px, calc(100vw - 32px));
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    transform: translate(-50%, -50%);
+    border: 2px solid #b8c0c4;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 16px 48px rgba(0, 0, 0, .24);
+    box-sizing: border-box;
+}
+
+.inmo-card {
+    width: 100%;
+    overflow: hidden;
+    background: #fff;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    box-sizing: border-box;
+}
+
+.inmo-card-img-container {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 3 / 2;
+    overflow: hidden;
+    background: #eee;
+}
+
+.inmo-card-img-container img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.inmo-card-img-container img.inmo-card-photo {
+    display: none;
+}
+
+.inmo-card-img-container img.inmo-card-photo.active {
+    display: block;
+}
+
+.inmo-card-close {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .94);
+    color: #222;
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.inmo-card-body {
+    padding: 22px 26px 24px;
+}
+
+.inmo-card-location {
+    margin: 0 0 14px;
+    color: #252525;
+    font-size: 1rem;
+}
+
+.inmo-card-price {
+    margin: 0 0 16px;
+    color: #171717;
+    font-size: 1.7rem;
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+.inmo-card-title {
+    display: -webkit-box;
+    overflow: hidden;
+    margin: 0;
+    color: #292929;
+    font-size: 1.2rem;
+    font-weight: 700;
+    line-height: 1.3;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+}
+
+.inmo-card-description {
+    display: -webkit-box;
+    overflow: hidden;
+    margin: 12px 0 0;
+    color: #666;
+    font-size: .9rem;
+    line-height: 1.45;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+}
+
+.inmo-card-actions {
+    display: flex;
+    margin-top: 16px;
+}
+
+.inmo-card-delete {
+    border: 0;
+    border-radius: 8px;
+    padding: 10px 14px;
+    background: #ffeef0;
+    color: #c52836;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+@media (max-width: 600px) {
+    .property-sheet {
+        width: calc(100vw - 24px);
+        max-height: calc(100dvh - 24px);
+        border-radius: 16px;
+    }
+
+    .inmo-card-img-container {
+        max-height: 36dvh;
+    }
+
+    .inmo-card-body {
+        padding: 18px 20px 20px;
+    }
+
+    .inmo-card-price {
+        font-size: 1.5rem;
+    }
+}
+
+
+
+.inmo-card-photo {
+    display: none;
+}
+
+.inmo-card-photo.active {
+    display: block;
+}
+
+.inmo-card-gallery-arrow {
+    position: absolute;
+    top: 50%;
+    z-index: 2;
+    width: 38px;
+    height: 38px;
+    transform: translateY(-50%);
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .92);
+    color: #222;
+    font-size: 1.8rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.inmo-card-gallery-arrow.previous {
+    left: 12px;
+}
+
+.inmo-card-gallery-arrow.next {
+    right: 12px;
+}
+
+.inmo-card-photo-counter {
+    position: absolute;
+    right: 58px;
+    bottom: 12px;
+    z-index: 2;
+    padding: 4px 9px;
+    border-radius: 12px;
+    background: rgba(0, 0, 0, .65);
+    color: white;
+    font-size: .8rem;
 }

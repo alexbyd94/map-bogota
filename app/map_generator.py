@@ -11,6 +11,8 @@ class CasaLike(Protocol):
     lat: float
     lng: float
     tipo: str
+    precio: str
+    operacion: str
     telefono: str
     fotos: list[str]
 
@@ -31,42 +33,76 @@ def build_map() -> str:
     <link rel='stylesheet' href='/static/css/map.css' />
 
     <div id="ml-map"></div>
+    <h1 class="logo">habitta</h1>
+    <div id="filtro-operacion">
+    <button type="button" class="filtro-op activo"
+            onclick="filtrarOperacion('arriendo')">Arriendo</button>
+    <button type="button" class="filtro-op"
+            onclick="filtrarOperacion('venta')">Compra</button>
+    </div>
+    
     <div id="toast"></div>
     <div id="overlay" onclick="cerrarTodo()"></div>
 
-    <div id="zoom-info" style="position:absolute; top:10px; left:10px; background:white; padding:5px; z-index:999;"></div>
+    <div id="zoom-info" class="zoom-info"></div>
 
     <button id="btn-locate" onclick="centrarUbicacion()" title="Mi ubicación">📍</button>
     <button id="btn-add"    onclick="abrirSheet()"       title="Publicar arriendo">+</button>
 
         <!-- Contenedor Desplegable para Múltiples Arriendos en un Edificio (Clúster) -->
-    <div id="cluster-sheet" style="display:none; position:absolute; bottom:0; left:0; right:0; background:white; border-top-left-radius:16px; border-top-right-radius:16px; padding:20px; box-shadow:0 -4px 20px rgba(0,0,0,0.2); z-index:1450; max-height:60vh; overflow-y:auto;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-            <h3 id="cluster-title" style="margin:0; font-size:1.1rem; color:#1d3557;">Propiedades disponibles en este punto</h3>
-            <button onclick="cerrarClusterSheet()" style="background:none; border:none; font-size:1.2rem; cursor:pointer;">✕</button>
+    <div id="cluster-sheet" class="cluster-sheet">
+
+        <div>
+            <h3 id="cluster-title">Propiedades disponibles en este punto</h3>
+            <button onclick="cerrarClusterSheet()">✕</button>
         </div>
-        <div id="cluster-items-container" style="display:flex; flex-direction:column; gap:12px;"></div>
+        <div id="cluster-items-container" class="cluster-items-container"></div>
     </div>
+
+
+    <div id="property-sheet"
+     class="property-sheet"
+     role="dialog"
+     aria-modal="true"
+     aria-label="Detalle del inmueble">
+    <div id="property-card-container"></div>
+</div>
 
     <!-- Bottom Sheet -->
     <div id="sheet">
         <div class="sheet-handle"></div>
         <div class="sheet-inner">
-            <h2>Publicar arriendo</h2>
+
+        <h2 id="titulo-publicacion">Publicar arriendo</h2>
+
+<span class="field-label">¿Qué deseas publicar?</span>
+<div class="operacion-grid">
+    <button type="button" class="operacion-chip seleccionado"
+            data-operacion="arriendo" onclick="seleccionarOperacion('arriendo')">
+        Publicar arriendo
+    </button>
+    <button type="button" class="operacion-chip"
+            data-operacion="venta" onclick="seleccionarOperacion('venta')">
+        Publicar venta
+    </button>
+</div>
 
             <span class="field-label">Tipo de vivienda</span>
             <div class="tipo-grid">
-                <div class="tipo-chip" data-tipo="apartamento"   onclick="selTipo(this)"><span class="icon">🏢</span>Apartamento</div>
-                <div class="tipo-chip" data-tipo="habitacion"    onclick="selTipo(this)"><span class="icon">🛏</span>Habitación</div>
-                <div class="tipo-chip" data-tipo="apartaestudio" onclick="selTipo(this)"><span class="icon">🏠</span>Apartaestudio</div>
-                <div class="tipo-chip" data-tipo="casa"          onclick="selTipo(this)"><span class="icon">🏡</span>Casa</div>
+                <div class="tipo-chip" data-tipo="apartamento"   onclick="selTipo(this)"><span class="icon"></span>Apartamento</div>
+                <div class="tipo-chip" data-tipo="habitacion"    onclick="selTipo(this)"><span class="icon"></span>Habitación</div>
+                <div class="tipo-chip" data-tipo="apartaestudio" onclick="selTipo(this)"><span class="icon"></span>Apartaestudio</div>
+                <div class="tipo-chip" data-tipo="casa"          onclick="selTipo(this)"><span class="icon"></span>Casa</div>
             </div>
 
             <label class="field-label" for="inp-telefono">Número de contacto</label>
             <input id="inp-telefono" type="tel" placeholder="Ej: 300 123 4567" inputmode="tel">
 
-            <div id="ubicacion-manual-wrap" style="display:none">
-                <label style="display:flex;gap:8px;align-items:center;margin:0 0 14px;color:#555;font-size:.9rem">
+            <label class="field-label" for="inp-precio">Precio</label>
+            <input id="inp-precio" type="number" min="101" step="1000" placeholder="Ej: 1600000" inputmode="numeric">
+
+            <div id="ubicacion-manual-wrap" class="ubicacion-manual-wrap">
+                <label>
                     <input id="ubicacion-manual" type="checkbox" onchange="alternarUbicacionManual()">
                     Ingresar ubicación de la propiedad
                 </label>

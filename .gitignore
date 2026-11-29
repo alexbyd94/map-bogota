@@ -1,3 +1,6 @@
+pg_protobuf/
+message_commit.txt
+tags
 .env
 .env.*
 !.env.example
@@ -19,3 +22,6 @@ client_secret*
 docker-compose.yml
 requirements-dev.txt
 app/static/js/map.js.bak 
+message_commit.txt
+pg_protobuf/
+tags
