@@ -8,6 +8,8 @@ let markersMap       = {};
 let targetCasa       = null;
 let usuarioActualId = null;
 let usuarioEsAdmin = false;
+let operacionSeleccionada = 'arriendo';
+let operacionFiltro = 'arriendo';
 
 const TIPO_ICON  = { apartamento:'🏢', habitacion:'🛏', apartaestudio:'🏠', casa:'🏡' };
 const TIPO_LABEL = { apartamento:'Apartamento', habitacion:'Habitación', apartaestudio:'Apartaestudio', casa:'Casa' };
@@ -22,7 +24,7 @@ const map = new maplibregl.Map({
     center: [-74.057, 4.677],
     zoom: 14.2,
     minZoom: 10.33, 
-    maxZoom: 16.8,
+    maxZoom: 17,
     maxBounds: BOGOTA_BOUNDS,
     renderWorldCopies: false, 
     pitch: 0,
@@ -74,32 +76,60 @@ map.on('load', async () => {
 });
 
 // 1. Clic en un Clúster (Varias propiedades en el mismo edificio)
-map.on('click', 'casas-clusters', (e) => {
+
+map.on('click', 'casas-clusters', async (e) => {
     const features = map.queryRenderedFeatures(e.point, { layers: ['casas-clusters'] });
     if (!features.length) return;
 
     const clusterId = features[0].properties.cluster_id;
     const source = map.getSource('casas');
 
-    source.getClusterLeaves(clusterId, 50, 0, (err, leafFeatures) => {
-        if (err) return;
+    try {
+        const leafFeatures = await source.getClusterLeaves(clusterId, 50, 0);
 
         const container = document.getElementById('cluster-items-container');
         container.innerHTML = '';
 
-
         leafFeatures.forEach(f => {
-            const props = f.properties;
-            const coords = f.geometry.coordinates;
-
-            const cardHTML = generarTarjetaInmobiliaria(props, coords);
-            container.insertAdjacentHTML('beforeend', cardHTML);
+            container.insertAdjacentHTML(
+                'beforeend',
+                generarTarjetaInmobiliaria(f.properties, f.geometry.coordinates)
+            );
         });
 
         document.getElementById('cluster-sheet').style.display = 'block';
         document.getElementById('overlay').style.display = 'block';
-    });
+    } catch (err) {
+        console.error('getClusterLeaves falló:', err);
+    }
 });
+
+// map.on('click', 'casas-clusters', (e) => {
+//     const features = map.queryRenderedFeatures(e.point, { layers: ['casas-clusters'] });
+//     if (!features.length) return;
+
+//     const clusterId = features[0].properties.cluster_id;
+//     const source = map.getSource('casas');
+
+//     source.getClusterLeaves(clusterId, 50, 0, (err, leafFeatures) => {
+//         if (err) return;
+
+//         const container = document.getElementById('cluster-items-container');
+//         container.innerHTML = '';
+
+
+//         leafFeatures.forEach(f => {
+//             const props = f.properties;
+//             const coords = f.geometry.coordinates;
+
+//             const cardHTML = generarTarjetaInmobiliaria(props, coords);
+//             container.insertAdjacentHTML('beforeend', cardHTML);
+//         });
+
+//         document.getElementById('cluster-sheet').style.display = 'block';
+//         document.getElementById('overlay').style.display = 'block';
+//     });
+// });
 
 // 2. Clic en un Marcador Individual
 map.on('click', 'casas-individuales', (e) => {
@@ -107,12 +137,11 @@ map.on('click', 'casas-individuales', (e) => {
     const coords = feature.geometry.coordinates.slice();
     const props = feature.properties;
 
-    const popupHTML = generarTarjetaInmobiliaria(props, coords);
+    document.getElementById('property-card-container').innerHTML =
+        generarTarjetaInmobiliaria(props, coords);
 
-    new maplibregl.Popup({ offset: 28, maxWidth: '300px' })
-        .setLngLat(coords)
-        .setHTML(popupHTML)
-        .addTo(map);
+    document.getElementById('property-sheet').style.display = 'block';
+    document.getElementById('overlay').style.display = 'block';
 });
 
 // Cambiar cursor sobre la capa Symbol
@@ -122,111 +151,132 @@ map.on('mouseenter', 'casas-individuales', () => { map.getCanvas().style.cursor 
 map.on('mouseleave', 'casas-individuales', () => { map.getCanvas().style.cursor = ''; });
 
 // Helper para generar el diseño de las tarjetas
-function generarTarjetaInmobiliaria(props, coords){
+
+function generarTarjetaInmobiliaria(props, coords) {
     let fotos = [];
-    try { fotos = JSON.parse(props.fotos || '[]'); } catch(e) {}
-    const fotoUrl = fotos.length ? fotos[0] : 'https://via.placeholder.com/280x160?text=Sin+Imagen';
 
-    const precio = props.precio ? `$${Number(props.precio).toLocaleString()}` : '$1,600,000';
-    const sub = props.subtitulo || 'Arriendo con administración:';
-    const tipo = TIPO_LABEL[props.tipo] || 'Apartamento En Arriendo';
+    if (Array.isArray(props.fotos)) {
+        fotos = props.fotos;
+    } else {
+        try {
+            fotos = JSON.parse(props.fotos || '[]');
+        } catch (error) {}
+    }
+
+    // const fotoUrl = fotos[0] || 'https://via.placeholder.com/640x420?text=Sin+imagen';
+    const fotosGaleria = fotos.length
+    ? fotos
+    : ['https://via.placeholder.com/640x420?text=Sin+imagen'];
+
+    const galeriaId = `galeria-${Number(props.id)}`;
+
+    const imagenesGaleria = fotosGaleria.map((foto, indice) => `
+        <img
+            class="inmo-card-photo ${indice === 0 ? 'active' : ''}"
+            src="${foto}"
+            alt="Foto ${indice + 1} del inmueble">
+    `).join('');
+
+    const controlesGaleria = fotosGaleria.length > 1
+        ? `
+        <button class="inmo-card-gallery-arrow previous"
+                type="button"
+                onclick="moverFoto('${galeriaId}', -1)"
+                aria-label="Foto anterior">‹</button>
+        <span class="inmo-card-photo-counter">1/${fotosGaleria.length}</span>
+        <button class="inmo-card-gallery-arrow next"
+                type="button"
+                onclick="moverFoto('${galeriaId}', 1)"
+                aria-label="Foto siguiente">›</button>
+      `
+        : '';
+
+    const operacion = props.operacion === 'venta' ? 'Venta' : 'Arriendo';
+    const tipo = TIPO_LABEL[props.tipo] || 'Inmueble';
     const direccion = props.direccion || 'Bogotá, Colombia';
+    const titulo = `${tipo} en ${operacion}`;
+    const descripcion = props.descripcion || '';
+    const precio = props.precio
+        ? `$${Number(props.precio).toLocaleString('es-CO')}`
+        : 'Precio no disponible';
 
-    const puedeEliminar = usuarioEsAdmin || (usuarioActualId !== null && Number(props.propietario_id) === usuarioActualId);
-    const btnEliminar = puedeEliminar ? `<button onclick="eliminarCasa(${props.id})" style="background:#ffeef0; color:#e63946; border:none; padding:6px 12px; border-radius:6px; cursor:pointer; font-size:0.8rem;">🗑 Eliminar</button>` : '';
+    const puedeEliminar = usuarioEsAdmin ||
+        (usuarioActualId !== null &&
+         Number(props.propietario_id) === usuarioActualId);
+
+    const botonEliminar = puedeEliminar
+        ? `<button class="inmo-card-delete"
+                   type="button"
+                   onclick="eliminarCasa(${Number(props.id)})">
+               Eliminar publicación
+           </button>`
+        : '';
 
     return `
-        <div class="inmo-card">
-            <div class="inmo-card-img-container">
-                <img src="${fotoUrl}" alt="Inmueble">
-                <button class="inmo-card-fav">♡</button>
+        <article class="inmo-card">
+            <div class="inmo-card-img-container" id="${galeriaId}">
+            ${imagenesGaleria}
+            ${controlesGaleria}
+            <button class="inmo-card-close"
+                type="button"
+                onclick="cerrarFichaCasa()"
+                aria-label="Cerrar">×</button>
             </div>
-            <div class="inmo-card-body">
-                <p class="inmo-card-subtitle">${sub}</p>
-                <p class="inmo-card-price">${precio}</p>
-                <h4 class="inmo-card-title">${tipo}</h4>
-                <p class="inmo-card-location">📍 ${direccion}</p>
 
-                <div style="display:flex; gap:8px; margin-top:8px;">
-                    <button onclick="iniciarRuta(${props.id}, ${coords[1]}, ${coords[0]}, '${props.nombre}')"
-                        style="flex:1; background:#1d3557; color:#fff; border:none; padding:8px; border-radius:6px; cursor:pointer; font-size:0.8rem;">
-                        🗺 Ruta
-                    </button>
-                    ${btnEliminar}
-                </div>
+            <div class="inmo-card-body">
+                <p class="inmo-card-location">${direccion}</p>
+                <p class="inmo-card-price">${precio}</p>
+                <h2 class="inmo-card-title">${titulo}</h2>
+                ${descripcion
+                    ? `<p class="inmo-card-description">${descripcion}</p>`
+                    : ''}
+                ${botonEliminar
+                    ? `<div class="inmo-card-actions">${botonEliminar}</div>`
+                    : ''}
             </div>
-            <div class="inmo-card-footer">
-                <div><b>${props.area || '50.0'} m²</b></div>
-                <div><b>Habit. ${props.habitaciones || '2'}</b></div>
-                <div><b>Baños ${props.banos || '1'}</b></div>
-                <div><b>Garaje ${props.garaje || '0'}</b></div>
-            </div>
-        </div>
+        </article>
     `;
 }
+
+
+function moverFoto(galeriaId, direccion) {
+    const galeria = document.getElementById(galeriaId);
+    if (!galeria) return;
+
+    const imagenes = [...galeria.querySelectorAll('.inmo-card-photo')];
+    if (imagenes.length < 2) return;
+
+    const actual = imagenes.findIndex(imagen =>
+        imagen.classList.contains('active')
+    );
+
+    const siguiente = (actual + direccion + imagenes.length) % imagenes.length;
+
+    imagenes.forEach((imagen, indice) => {
+        imagen.classList.toggle('active', indice === siguiente);
+    });
+
+    galeria.querySelector('.inmo-card-photo-counter').textContent =
+        `${siguiente + 1}/${imagenes.length}`;
+}
+
 
 function cerrarClusterSheet(){
     document.getElementById('cluster-sheet').style.display = 'none';
     document.getElementById('overlay').style.display = 'none';
 }
 
+function cerrarFichaCasa() {
+    document.getElementById('property-sheet').style.display = 'none';
+    document.getElementById('overlay').style.display = 'none';
+}
+
 function cerrarTodo(){
     cerrarSheet();
     cerrarClusterSheet();
+    cerrarFichaCasa();
 }
 
-// ── Pins ──────────────────────────────────────────────────────────────────────
-// function agregarPin(casa, animado) {
-
-//     // const el = document.createElement('div');
-//     // el.textContent = TIPO_ICON[casa.tipo] || '🏠';
-//     // el.style.cssText =
-//     // 'font-size:26px;cursor:pointer;' +
-//     // 'filter:drop-shadow(0 2px 4px rgba(0,0,0,.35));';
-// // ---------------------------------------------------------------------------------------------------------
-//     let fotosHTML = '';
-//     if (casa.fotos && casa.fotos.length) {
-//         fotosHTML = '<div class="popup-fotos">' +
-//             casa.fotos.slice(0,4).map(f => `<img src="${f}">`).join('') +
-//         '</div>';
-//     }
-
-//     const puedeEliminar =
-//     usuarioEsAdmin ||
-//     (usuarioActualId !== null &&
-//      Number(casa.propietario_id) === usuarioActualId);
-
-// const botonEliminar = puedeEliminar
-//     ? `<button onclick="eliminarCasa(${casa.id})"
-//           style="background:#ffeef0;color:#e63946;border:2px solid #ffd0d3;padding:9px 12px;border-radius:8px;cursor:pointer;font-size:.85rem;">
-//           🗑
-//        </button>`
-//     : '';
-
-//     const popup = new maplibregl.Popup({ offset:28, maxWidth:'270px' })
-//         .setHTML(`
-//             <div class="casa-popup">
-//                 ${fotosHTML}
-//                 <span class="tipo-badge">${TIPO_LABEL[casa.tipo] || casa.tipo}</span>
-//                 ${casa.descripcion ? `<p class="desc">${casa.descripcion}</p>` : ''}
-//                 ${casa.direccion ? `<p class="desc">📍 ${casa.direccion}</p>` : ''}
-//                 <p class="tel">📞 ${casa.telefono || 'Sin contacto'}</p>
-//                 <div style="display:flex;gap:6px;margin-top:10px;">
-//                     <button onclick="iniciarRuta(${casa.id},${casa.lat},${casa.lng},'${casa.nombre}')"
-//                         style="flex:1;background:#1d3557;color:#fff;border:none;padding:9px;border-radius:8px;cursor:pointer;font-size:.82rem;">
-//                         🗺 Ruta
-//                     </button>
-//                     ${botonEliminar}
-//                 </div>
-//             </div>
-//         `);
-
-//     const marker = new maplibregl.Marker({ element: el }) // Toca configurar una ubicacion aproximeda per seguridad y no la exacta
-//         .setLngLat([casa.lng, casa.lat])
-//         .setPopup(popup)
-//         .addTo(map);
-//     markersMap[casa.id] = marker;
-// }
 
 // ── Sheet ─────────────────────────────────────────────────────────────────────
 //
@@ -242,6 +292,7 @@ async function abrirSheet() {
         window.location.href = '/auth/google';
         return;
     }
+    <!-- aca va todo lo de habitaciones, garage y baños -->
     permiteUbicacionManual = user.limite_publicaciones === null || user.limite_publicaciones > 1;
 
     // Mostrar foto del usuario en el botón
@@ -256,6 +307,8 @@ async function abrirSheet() {
 function _abrirSheetInterno() {
     tipoSeleccionado = null;
     fotosData = [null,null,null,null];
+    document.getElementById('inp-precio').value = '';
+    seleccionarOperacion('arriendo');
     document.querySelectorAll('.tipo-chip').forEach(c => c.classList.remove('selected'));
     document.getElementById('inp-telefono').value = '';
     document.getElementById('inp-descripcion').value = '';
@@ -429,11 +482,49 @@ function resetSlot(idx) {
     slot.onclick = () => clickFoto(idx);
 }
 
-
 async function recargarCasas() {
     const res = await fetch('/casas');
-    map.getSource('casas').setData(await res.json());
+    if (!res.ok) throw new Error('No se pudieron cargar las publicaciones.');
+
+    const data = await res.json();
+    data.features = data.features.filter(
+        feature => feature.properties.operacion === operacionFiltro
+    );
+    map.getSource('casas').setData(data);
 }
+
+function filtrarOperacion(operacion) {
+    operacionFiltro = operacion;
+    document.querySelectorAll('.filtro-op').forEach(button => {
+        button.classList.toggle(
+            'activo',
+            button.textContent.trim().toLowerCase() ===
+                (operacion === 'venta' ? 'compra' : 'arriendo')
+        );
+    });
+    recargarCasas();
+}
+
+function seleccionarOperacion(operacion) {
+    operacionSeleccionada = operacion;
+    document.querySelectorAll('.operacion-chip').forEach(button => {
+        button.classList.toggle(
+            'seleccionado',
+            button.dataset.operacion === operacion
+        );
+    });
+
+    const titulo = operacion === 'venta' ? 'Publicar venta' : 'Publicar arriendo';
+    document.getElementById('titulo-publicacion').textContent = titulo;
+    document.getElementById('btn-guardar').textContent = titulo;
+}
+
+
+
+// async function recargarCasas() {
+//     const res = await fetch('/casas');
+//     map.getSource('casas').setData(await res.json());
+// }
 // ── Guardar ───────────────────────────────────────────────────────────────────
 // Un usuario qeu no sea root no puede agragar mas de (1) publicacion, debe contratar nuestros servicios
 // para que un usuario publique debe validar su numero de telefono mediante un sms o whatsapp
@@ -443,6 +534,13 @@ function guardarArriendo() {
     const telefono    = document.getElementById('inp-telefono').value.trim();
     const descripcion = document.getElementById('inp-descripcion').value.trim();
     const fotos       = fotosData.filter(Boolean);
+    
+    const precio = Number(document.getElementById('inp-precio').value);
+
+    if (!Number.isInteger(precio) || precio <= 100_000) {
+        showToast('Ingresa un precio mayor a 100.000.');
+    return;
+    }
 
     const payload = {
         nombre:      TIPO_LABEL[tipoSeleccionado] || tipoSeleccionado,
@@ -451,6 +549,8 @@ function guardarArriendo() {
         lng:         manual ? Number(document.getElementById('inp-lng').value) : userLocation.lng,
         direccion:   manual ? document.getElementById('inp-direccion').value.trim() : '',
         tipo:        tipoSeleccionado,
+        operacion: operacionSeleccionada,
+        precio,
         telefono,
         fotos,
     };
@@ -463,6 +563,14 @@ function guardarArriendo() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
+    })
+    .then(r => {
+        if (r.status === 401) {
+            showToast('Tu sesión expiró. Inicia sesión de nuevo.');
+            setTimeout(() => { window.location.href = '/auth/google'; }, 1200);
+            throw new Error('__sesion__');
+        }
+        return r;
     })
     .then(r => r.ok ? r.json() : r.json().then(e => { throw new Error(e.detail) }))
     .then(casa => {
@@ -478,53 +586,32 @@ function guardarArriendo() {
     });
 }
 
-// ── Routing ───────────────────────────────────────────────────────────────────
-function iniciarRuta(id, lat, lng, nombre) {
-    if (!userLocation) { showToast('📍 Activa tu GPS primero'); return; }
-    targetCasa = { id, lat, lng, nombre };
-    calcularRuta('driving');
-}
-
-function calcularRuta(modo) {
-    if (!targetCasa || !userLocation) return;
-    const perfil = (modo === 'walking') ? 'walking' : 'driving';
-    const base   = (modo === 'walking') ? OSRM_FOOT : OSRM_CAR;
-    const url    = `${base}/route/v1/${perfil}/${userLocation.lng},${userLocation.lat};${targetCasa.lng},${targetCasa.lat}?overview=full&geometries=geojson`;
-
-    fetch(url)
-        .then(r => r.json())
-        .then(data => {
-            if (!data.routes?.length) { showToast('❌ Sin ruta disponible'); return; }
-            const route  = data.routes[0];
-            map.getSource('ruta').setData({
-                type: 'FeatureCollection',
-                features: [{ type:'Feature', properties:{}, geometry: route.geometry }]
-            });
-            const coords = route.geometry.coordinates;
-            const bounds = coords.reduce(
-                (b, c) => b.extend(c),
-                new maplibregl.LngLatBounds(coords[0], coords[0])
-            );
-            map.fitBounds(bounds, { padding: 80 });
-            const dist = (route.distance/1000).toFixed(1);
-            const mins = Math.round(route.duration/60);
-            showToast(`${modo==='walking'?'🚶':'🚗'} ${dist} km · ~${mins} min`);
-        })
-        .catch(() => showToast('❌ Error al calcular ruta'));
-}
 
 // ── Eliminar ──────────────────────────────────────────────────────────────────
 function eliminarCasa(id) {
     if (!confirm('¿Eliminar este arriendo?')) return;
     fetch('/casas/' + id, { method: 'DELETE' })
         .then(r => {
+            if (r.status === 401) {
+                showToast('Tu sesión expiró. Inicia sesión de nuevo.');
+                setTimeout(() => { window.location.href = '/auth/google'; }, 1200);
+                throw new Error('__sesion__');
+            }
             if (r.status === 204) {
-		    recargarCasas()
-            } else return r.json().then(e => { throw new Error(e.detail || 'No se pudo eliminar la publicación.'); });
+                recargarCasas();
+                return;
+            }
+            return r.json().catch(() => ({})).then(e => {
+                throw new Error(e.detail || 'No se pudo eliminar la publicación.');
+            });
         })
-        .catch(err => showToast('❌ ' + err.message));
+        .catch(err => {
+            if (err.message !== '__sesion__') showToast('❌ ' + err.message);
+        });
 }
+// toca añadir un contador para que se eliminen automáticamente cada 45 días
 // toca añadir un contador para que se eliminen automatica mente cada 45 dias 
+
 // ── WebSocket ─────────────────────────────────────────────────────────────────
 // Porque estamos usando websockets??????
 
