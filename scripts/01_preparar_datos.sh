@@ -39,10 +39,13 @@ else
 fi
 
 # ── PASO 2: Recortar Bogotá ───────────────────────────────────────────────────
-if [ -f "$BOGOTA_PBF" ]; then
+MIN_BYTES=1000000   # 1 MB: un recorte real de Bogotá pesa decenas de MB
+
+if [ -f "$BOGOTA_PBF" ] && [ "$(wc -c < "$BOGOTA_PBF")" -gt "$MIN_BYTES" ]; then
     warn "bogota.osm.pbf ya existe — saltando recorte."
     warn "Para regenerar: rm $BOGOTA_PBF && bash $0"
 else
+    [ -f "$BOGOTA_PBF" ] && warn "bogota.osm.pbf existe pero es muy pequeño ($(wc -c < "$BOGOTA_PBF") bytes) — regenerando."
     info "Recortando Bogotá con osmium (bbox=$BOGOTA_BBOX)…"
     osmium extract \
         --bbox "$BOGOTA_BBOX" \
