@@ -5,7 +5,6 @@
 
 -- ── Usuarios ──────────────────────────────────────────────────────────────────
 -- Sin columna `estado`: todo el que se registra está activo.
--- El "rol" (básico / autorizado / admin) se deriva de permisos_publicacion.
 CREATE TABLE IF NOT EXISTS usuarios (
     id          SERIAL PRIMARY KEY,
     google_id   TEXT UNIQUE NOT NULL,

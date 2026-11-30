@@ -164,7 +164,6 @@ function buildStyle(MARTIN) {
     return {
         version: 8,
         glyphs: '/static/fonts/{fontstack}/{range}.pbf',
-        // glyphs: 'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf', // TODO: servir en local
         sources: {
             landuse:      vec('landuse', 11),
             leisure:      vec('leisure', 12),
@@ -185,8 +184,8 @@ function buildStyle(MARTIN) {
                 cluster: true,
                 clusterMaxZoom: 15,
                 clusterRadius: 90,
-		promoteId:'id'
-	    }
+		        promoteId:'id'
+	         }
         },
         layers: [
             { id: 'bg', type: 'background', paint: { 'background-color': COLOR.bg } },
@@ -356,7 +355,7 @@ function buildStyle(MARTIN) {
                 type: 'symbol',
                 source: 'casas',
                 filter: ['!', ['has', 'point_count']],
-                minzoom: 16.2,
+                minzoom: 15,
                 layout: {
                     'icon-image': 'icono-casa-pin',
                     'icon-size': 0.8,
