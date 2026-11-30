@@ -28,17 +28,33 @@
 /* ── Botón + publicar ── */
 #btn-add {
     position: absolute; bottom: 32px; right: 24px;
-    width: 58px; height: 58px; border-radius: 50%;
-    background: #e63946; color: white;
-    font-size: 2rem; border: none; cursor: pointer;
-    box-shadow: 0 6px 24px rgba(230,57,70,.45);
-    z-index: 900; display: flex;
-    align-items: center; justify-content: center;
-    transition: transform .15s, box-shadow .15s;
+    height: 46px; padding: 0 16px 0 10px;
+    display: flex; align-items: center; gap: 8px;
+    background: white; border: none; border-radius: 23px;
+    box-shadow: 0 4px 16px rgba(0,0,0,.18);
+    color: #1d1d1d; font-size: .85rem; font-weight: 700;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    cursor: pointer; z-index: 900;
+    transition: transform .15s;
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
 }
-#btn-add:active { transform: scale(.92); box-shadow: 0 2px 10px rgba(230,57,70,.3); }
+#btn-add img { width: 28px; height: 28px; }
+#btn-add:active { transform: scale(.95); }
+
+/* #btn-add { */
+/*     position: absolute; bottom: 32px; right: 24px; */
+/*     width: 58px; height: 58px; border-radius: 50%; */
+/*     background: #e63946; color: white; */
+/*     font-size: 2rem; border: none; cursor: pointer; */
+/*     box-shadow: 0 6px 24px rgba(230,57,70,.45); */
+/*     z-index: 900; display: flex; */
+/*     align-items: center; justify-content: center; */
+/*     transition: transform .15s, box-shadow .15s; */
+/*     -webkit-tap-highlight-color: transparent; */
+/*     touch-action: manipulation; */
+/* } */
+/* #btn-add:active { transform: scale(.92); box-shadow: 0 2px 10px rgba(230,57,70,.3); } */
 
 /* ── Botón ubicación ── */
 #btn-locate {

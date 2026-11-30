@@ -45,11 +45,17 @@ def build_map() -> str:
     <div id="overlay" onclick="cerrarTodo()"></div>
 
     <div id="zoom-info" class="zoom-info"></div>
+    
+        <button id="btn-locate" onclick="centrarUbicacion()" title="Mi ubicación">
+        <img src="/static/img/location.svg" alt="Mi ubicación" width="22" height="22">
+    </button>
 
-    <button id="btn-locate" onclick="centrarUbicacion()" title="Mi ubicación">📍</button>
-    <button id="btn-add"    onclick="abrirSheet()"       title="Publicar arriendo">+</button>
+    <button id="btn-add" onclick="abrirSheet()" title="Publicar nuevo">
+        <img src="/static/img/add-house.svg" alt="">
+        <span>Publicar nuevo</span>
+    </button>
 
-        <!-- Contenedor Desplegable para Múltiples Arriendos en un Edificio (Clúster) -->
+    <!-- Contenedor Desplegable para Múltiples Arriendos en un Edificio (Clúster) -->
     <div id="cluster-sheet" class="cluster-sheet">
 
         <div>

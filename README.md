@@ -114,7 +114,6 @@ docker compose logs -f app
   - Número de contacto del arrendador
   - Hasta 4 fotos 
   - Ubicación automática por GPS al abrir el formulario
-- **Rutas** — cálculo de rutas
 - **Tiempo real** — WebSockets: los nuevos arriendos aparecen en todos los clientes abiertos
 
 ---

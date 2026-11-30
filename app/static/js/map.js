@@ -296,10 +296,10 @@ async function abrirSheet() {
     permiteUbicacionManual = user.limite_publicaciones === null || user.limite_publicaciones > 1;
 
     // Mostrar foto del usuario en el botón
-    if (user.foto) {
-        document.getElementById('btn-add').innerHTML =
-            `<img src="${user.foto}" style="width:36px;height:36px;border-radius:50%;object-fit:cover;">`;
-    }
+    // if (user.foto) {
+    //     document.getElementById('btn-add').innerHTML =
+    //         `<img src="${user.foto}" style="width:36px;height:36px;border-radius:50%;object-fit:cover;">`;
+    // }
 
     _abrirSheetInterno();
 }
