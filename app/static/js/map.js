@@ -73,6 +73,9 @@ map.on('load', async () => {
     });
 
     await cargarUsuarioActual();
+
+//Para una vista previa con la foto, servidor debuelve etiquetas Open Graph para /?casa=ID
+    await abrirCasaDesdeURL();
 });
 
 // 1. Clic en un Clúster (Varias propiedades en el mismo edificio)
@@ -212,6 +215,21 @@ function generarTarjetaInmobiliaria(props, coords) {
            </button>`
         : '';
 
+    const botonCompartir = `<button class="inmo-card-share" type="button"
+        onclick="compartirCasa(${Number(props.id)})">
+    <img src="/static/img/send.svg" alt="" width="18" height="18">
+    Compartir
+</button>`;
+
+const botonQR = puedeEliminar
+    ? `<button class="inmo-card-qr" type="button"
+               onclick="imprimirQR(${Number(props.id)})"
+               title="Imprimir código QR">
+           <img src="/static/img/qr-code.svg" alt="" width="18" height="18">
+           QR
+       </button>`
+    : '';
+
     return `
         <article class="inmo-card">
             <div class="inmo-card-img-container" id="${galeriaId}">
@@ -230,9 +248,7 @@ function generarTarjetaInmobiliaria(props, coords) {
                 ${descripcion
                     ? `<p class="inmo-card-description">${descripcion}</p>`
                     : ''}
-                ${botonEliminar
-                    ? `<div class="inmo-card-actions">${botonEliminar}</div>`
-                    : ''}
+       <div class="inmo-card-actions">${botonCompartir}${botonQR}${botonEliminar}</div>
             </div>
         </article>
     `;
@@ -258,6 +274,61 @@ function moverFoto(galeriaId, direccion) {
 
     galeria.querySelector('.inmo-card-photo-counter').textContent =
         `${siguiente + 1}/${imagenes.length}`;
+}
+
+async function compartirCasa(id) {
+    const url = `${location.origin}/?casa=${id}`;
+    try {
+        if (navigator.share) {
+            await navigator.share({ title: 'Habitta', text: 'Mira este inmueble en Habitta', url });
+            return;
+        }
+        await navigator.clipboard.writeText(url);
+        showToast('🔗 Enlace copiado');
+    } catch (err) {
+        if (err.name === 'AbortError') return;   // el usuario cerró el menú
+        window.prompt('Copia este enlace:', url);
+    }
+}
+
+function imprimirQR(id) {
+    const w = window.open('', '_blank');
+    if (!w) { showToast('Permite las ventanas emergentes para imprimir.'); return; }
+    w.document.write(`<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>QR inmueble</title>
+<style>
+  body { font-family: system-ui, sans-serif; text-align: center; margin: 0; padding: 48px 24px; }
+  h1 { font-size: 2.2rem; color: #47b066; margin: 0 0 8px; }
+  p  { font-size: 1.3rem; margin: 0 0 24px; color: #222; }
+  img { width: 380px; max-width: 90%; }
+</style></head><body>
+  <h1>habitta</h1>
+  <p>Escanea para ver este inmueble</p>
+  <img src="/casas/${id}/qr" alt="Código QR" onload="window.print()">
+</body></html>`);
+    w.document.close();
+}
+
+async function abrirCasaDesdeURL() {
+    const id = Number(new URLSearchParams(location.search).get('casa'));
+    if (!id) return;
+    try {
+        const res  = await fetch('/casas');
+        const data = await res.json();
+        const f = data.features.find(x => Number(x.properties.id) === id);
+        if (!f) { showToast('Esta publicación ya no está disponible.'); return; }
+
+        const coords = f.geometry.coordinates;
+        if (f.properties.operacion !== operacionFiltro) filtrarOperacion(f.properties.operacion);
+        map.flyTo({ center: coords, zoom: 16 });
+
+        document.getElementById('property-card-container').innerHTML =
+            generarTarjetaInmobiliaria(f.properties, coords);
+        document.getElementById('property-sheet').style.display = 'block';
+        document.getElementById('overlay').style.display = 'block';
+    } catch (err) {
+        console.error('No se pudo abrir la publicación compartida:', err);
+    }
 }
 
 

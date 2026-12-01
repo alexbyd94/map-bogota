@@ -1,3 +1,32 @@
+.inmo-card-share,
+.inmo-card-qr {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 0;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.inmo-card-share { background: #e8f0fe; color: #1d3557; }
+.inmo-card-qr    { background: #f1f3f4; color: #1d1d1d; }
+.inmo-card-actions { flex-wrap: wrap; }
+
+
+.inmo-card-actions { gap: 8px; }
+
+.inmo-card-share {
+    border: 0;
+    border-radius: 8px;
+    padding: 10px 14px;
+    background: #e8f0fe;
+    color: #1d3557;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+
 /* ── Ocultar controles MapLibre no deseados ── */
 .maplibregl-ctrl-zoom-in,
 .maplibregl-ctrl-zoom-out,

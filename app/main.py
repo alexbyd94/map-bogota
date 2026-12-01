@@ -1,4 +1,3 @@
-import os
 import json
 import asyncio
 from contextlib import asynccontextmanager
@@ -6,6 +5,9 @@ from datetime import datetime, timedelta
 from typing import Set, List, Optional, Literal
 from urllib.parse import urlencode
 
+import io, os
+import segno
+from fastapi import Response
 import httpx
 from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect, Depends, Cookie
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -385,3 +387,13 @@ async def websocket_endpoint(websocket: WebSocket):
             await websocket.receive_text()
     except WebSocketDisconnect:
         manager.disconnect(websocket)
+
+
+PUBLIC_URL = os.getenv("PUBLIC_URL", "http://localhost:8000").rstrip("/")
+
+@app.get("/casas/{casa_id}/qr")
+def qr_casa(casa_id: int):
+    qr = segno.make(f"{PUBLIC_URL}/?casa={casa_id}", error="m")
+    buf = io.BytesIO()
+    qr.save(buf, kind="svg", scale=10, border=2)
+    return Response(buf.getvalue(), media_type="image/svg+xml")
