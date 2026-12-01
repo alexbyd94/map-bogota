@@ -105,6 +105,7 @@ services:
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN}
+      MARTIN_DATABASE_URL: postgresql://bogota_user:${POSTGRES_PASSWORD}@db:5432/bogota_map
     command: ["--config", "/config.yaml"]
 
   app:
