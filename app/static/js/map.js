@@ -221,9 +221,9 @@ function generarTarjetaInmobiliaria(props, coords) {
     Compartir
 </button>`;
 
-const botonQR = puedeEliminar
+    const botonQR = puedeEliminar
     ? `<button class="inmo-card-qr" type="button"
-               onclick="imprimirQR(${Number(props.id)})"
+               onclick="imprimirQR(${Number(props.id)}, '${props.tipo}', '${props.operacion}')"
                title="Imprimir código QR">
            <img src="/static/img/qr-code.svg" alt="" width="18" height="18">
            QR
@@ -291,18 +291,30 @@ async function compartirCasa(id) {
     }
 }
 
-function imprimirQR(id) {
+function imprimirQR(id, tipo, operacion) {
     const w = window.open('', '_blank');
     if (!w) { showToast('Permite las ventanas emergentes para imprimir.'); return; }
+
+    const tipoTxt = TIPO_LABEL[tipo] || 'Inmueble';
+    const opTxt   = operacion === 'venta' ? 'EN VENTA' : 'EN ARRIENDO';
+    const colorOp = operacion === 'venta' ? '#1d3557' : '#e63946'; 
+
     w.document.write(`<!doctype html>
-<html lang="es"><head><meta charset="utf-8"><title>QR inmueble</title>
+<html lang="es"><head><meta charset="utf-8"><title>QR ${tipoTxt} ${opTxt}</title>
 <style>
   body { font-family: system-ui, sans-serif; text-align: center; margin: 0; padding: 48px 24px; }
-  h1 { font-size: 2.2rem; color: #47b066; margin: 0 0 8px; }
-  p  { font-size: 1.3rem; margin: 0 0 24px; color: #222; }
-  img { width: 380px; max-width: 90%; }
+  h1   { font-size: 2.2rem; color: #47b066; margin: 0 0 16px; }
+  .op  { display: inline-block; padding: 8px 28px; border-radius: 999px;
+         background: ${colorOp}; color: #fff; font-size: 1.8rem; font-weight: 800;
+         letter-spacing: .06em; margin-bottom: 12px;
+         -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .tipo { font-size: 2.4rem; font-weight: 800; margin: 0 0 8px; color: #171717; }
+  p    { font-size: 1.3rem; margin: 0 0 24px; color: #222; }
+  img  { width: 380px; max-width: 90%; }
 </style></head><body>
   <h1>habitta</h1>
+  <div class="op">${opTxt}</div>
+  <div class="tipo">${tipoTxt}</div>
   <p>Escanea para ver este inmueble</p>
   <img src="/casas/${id}/qr" alt="Código QR" onload="window.print()">
 </body></html>`);
