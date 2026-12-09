@@ -107,33 +107,6 @@ map.on('click', 'casas-clusters', async (e) => {
     }
 });
 
-// map.on('click', 'casas-clusters', (e) => {
-//     const features = map.queryRenderedFeatures(e.point, { layers: ['casas-clusters'] });
-//     if (!features.length) return;
-
-//     const clusterId = features[0].properties.cluster_id;
-//     const source = map.getSource('casas');
-
-//     source.getClusterLeaves(clusterId, 50, 0, (err, leafFeatures) => {
-//         if (err) return;
-
-//         const container = document.getElementById('cluster-items-container');
-//         container.innerHTML = '';
-
-
-//         leafFeatures.forEach(f => {
-//             const props = f.properties;
-//             const coords = f.geometry.coordinates;
-
-//             const cardHTML = generarTarjetaInmobiliaria(props, coords);
-//             container.insertAdjacentHTML('beforeend', cardHTML);
-//         });
-
-//         document.getElementById('cluster-sheet').style.display = 'block';
-//         document.getElementById('overlay').style.display = 'block';
-//     });
-// });
-
 // 2. Clic en un Marcador Individual
 map.on('click', 'casas-individuales', (e) => {
     const feature = e.features[0];
@@ -249,6 +222,11 @@ function generarTarjetaInmobiliaria(props, coords) {
                     ? `<p class="inmo-card-description">${descripcion}</p>`
                     : ''}
        <div class="inmo-card-actions">${botonCompartir}${botonQR}${botonEliminar}</div>
+	<br>
+	 <div class="inmo-card-danger">
+  		<p>Nunca pagues ni des anticipos antes de visitar el inmueble y ver los documentos.</p>
+	  </div>
+
             </div>
         </article>
     `;
@@ -303,7 +281,7 @@ function imprimirQR(id, tipo, operacion) {
 <html lang="es"><head><meta charset="utf-8"><title>QR ${tipoTxt} ${opTxt}</title>
 <style>
   body { font-family: system-ui, sans-serif; text-align: center; margin: 0; padding: 48px 24px; }
-  h1   { font-size: 2.2rem; color: #47b066; margin: 0 0 16px; }
+  h1   { font-size: 2.4rem; font-weight: 800; color: #47b066; margin: 0 0 16px; }
   .op  { display: inline-block; padding: 8px 28px; border-radius: 999px;
          background: ${colorOp}; color: #fff; font-size: 1.8rem; font-weight: 800;
          letter-spacing: .06em; margin-bottom: 12px;
@@ -317,6 +295,11 @@ function imprimirQR(id, tipo, operacion) {
   <div class="tipo">${tipoTxt}</div>
   <p>Escanea para ver este inmueble</p>
   <img src="/casas/${id}/qr" alt="Código QR" onload="window.print()">
+
+  <div class="tipo">  
+  <h1>Nunca pagues ni des anticipos antes de visitar el inmueble y ver los documentos.</h1>
+  </div>
+
 </body></html>`);
     w.document.close();
 }
